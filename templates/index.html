@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vector Learning App</title>
+  <style>
+    :root {
+      --bg: #0b0c15;
+      --surface: #12141f;
+      --surface-2: #1a1d2e;
+      --text: #e4e6f0;
+      --muted: #8b8fa3;
+      --accent: #8b5cf6;
+      --accent-2: #22d3ee;
+      --border: #2a2d3f;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --danger: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Arial;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: linear-gradient(90deg, #1a0b2e, #0b1a2e);
+      border-bottom: 1px solid var(--border);
+      padding: 1.2rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: .5rem;
+    }
+    header h1 { margin: 0; font-size: 1.25rem; display:flex; align-items:center; gap:.6rem; }
+    .badge { background: var(--surface-2); border:1px solid var(--border); padding:.25rem .6rem; border-radius:999px; font-size:.8rem; color:var(--muted); }
+    .wrap { max-width: 1200px; margin: 0 auto; padding: 1.5rem; }
+    .grid { display: grid; grid-template-columns: 1fr; gap: 1.2rem; }
+    @media(min-width: 980px) { .grid { grid-template-columns: 1fr 1fr; } }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.2rem;
+    }
+    .card h2 { margin: 0 0 .6rem; font-size: 1.05rem; color: var(--accent-2); }
+    .muted { color: var(--muted); font-size: .9rem; }
+    textarea, input[type="text"], input[type="number"], select {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: .7rem .8rem;
+      font-size: .95rem;
+      outline: none;
+      margin-top: .4rem;
+    }
+    textarea { min-height: 90px; resize: vertical; }
+    .btn {
+      display: inline-flex; align-items: center; gap: .4rem;
+      background: linear-gradient(90deg, var(--accent), #7c3aed);
+      color: #fff; border: none; border-radius: 10px;
+      padding: .6rem 1rem; font-size: .95rem; cursor: pointer; margin-top: .6rem;
+    }
+    .btn.secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn.danger { background: linear-gradient(90deg, #ef4444, #b91c1c); }
+    .btn.small { padding: .35rem .6rem; font-size: .85rem; }
+    .results { margin-top: .8rem; }
+    .result-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: .8rem;
+      margin-top: .5rem;
+    }
+    .result-item .top { display: flex; justify-content: space-between; align-items: center; }
+    .result-item .id { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: .8rem; color: var(--muted); }
+    .result-item .score { font-size: .85rem; color: var(--ok); }
+    .result-item .text { margin-top: .3rem; }
+    .meta { font-size: .8rem; color: var(--muted); }
+    .vector { font-family: ui-monospace, monospace; font-size: .78rem; color: #a5b4fc; white-space: pre-wrap; }
+    pre.json {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: .8rem; overflow: auto; font-size: .85rem; color: #c7d2fe;
+    }
+    .tabs { display:flex; gap:.4rem; margin-bottom:.8rem; flex-wrap:wrap; }
+    .tab { background: var(--surface-2); border:1px solid var(--border); color:var(--muted); padding:.35rem .7rem; border-radius:999px; cursor:pointer; font-size:.85rem; }
+    .tab.active { background: var(--accent); color:#fff; border-color: var(--accent); }
+    .hidden { display:none; }
+    .status { font-size:.85rem; color: var(--muted); margin-top:.3rem; }
+    .two-col { display:grid; grid-template-columns: 1fr 1fr; gap:.6rem; }
+    .three-col { display:grid; grid-template-columns: 1fr 1fr 1fr; gap:.6rem; }
+    .metric-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: .8rem;
+      margin-top: .5rem;
+    }
+    .metric-card .metric-value {
+      font-size: 1.2rem;
+      color: var(--accent-2);
+      font-weight: 600;
+    }
+    .metric-card .metric-label {
+      font-size: .8rem;
+      color: var(--muted);
+    }
+    .viz-canvas {
+      width: 100%;
+      height: 400px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-top: .5rem;
+    }
+    .collection-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .4rem;
+      margin-top: .5rem;
+    }
+    .collection-tag {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: .25rem .6rem;
+      font-size: .8rem;
+      cursor: pointer;
+    }
+    .collection-tag.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .delete-btn {
+      background: none;
+      border: none;
+      color: var(--danger);
+      cursor: pointer;
+      font-size: .8rem;
+      margin-left: .3rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🌌 Vector Learning App</h1>
+    <div class="badge" id="infoBadge">Loading...</div>
+  </header>
+
+  <div class="wrap">
+    <div class="tabs" id="mainTabs">
+      <span class="tab active" data-tab="rag">🤖 RAG</span>
+      <span class="tab" data-tab="search">🔍 Search</span>
+      <span class="tab" data-tab="add">➕ Add</span>
+      <span class="tab" data-tab="browse">📄 Browse</span>
+      <span class="tab" data-tab="vector">📐 Vector</span>
+      <span class="tab" data-tab="similarity">🔗 Similarity</span>
+      <span class="tab" data-tab="filter">🎯 Filter</span>
+      <span class="tab" data-tab="visualize">📊 Visualize</span>
+      <span class="tab" data-tab="collections">📁 Collections</span>
+      <span class="tab" data-tab="importexport">💾 Import/Export</span>
+      <span class="tab" data-tab="metrics">📏 Metrics</span>
+    </div>
+
+    <!-- RAG SIMULATOR -->
+    <div id="tab-rag" class="tabpanel">
+      <div class="grid">
+        <div class="card">
+          <h2>🤖 RAG Simulator</h2>
+          <p class="muted">Ask a question and watch the full RAG pipeline: retrieve → build context → generate answer.</p>
+          <textarea id="ragQuestion" placeholder="e.g., What is used for monitoring system health?">What is used for monitoring system health?</textarea>
+          <button class="btn" id="ragBtn">Run RAG Pipeline</button>
+          <div class="status" id="ragStatus"></div>
+        </div>
+        <div class="card">
+          <h2>Pipeline Steps</h2>
+          <div id="ragPipeline">
+            <p class="muted">Pipeline steps appear here...</p>
+          </div>
+        </div>
+      </div>
+      
+      <div class="grid" style="margin-top:1.2rem;">
+        <div class="card">
+          <h2>Retrieved Documents</h2>
+          <div id="ragRetrieved">
+            <p class="muted">Documents retrieved by vector search appear here...</p>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Built Context</h2>
+          <pre class="json" id="ragContext">Context window appears here...</pre>
+        </div>
+      </div>
+      
+      <div class="card" style="margin-top:1.2rem;">
+        <h2>Generated Answer</h2>
+        <div id="ragAnswer">
+          <p class="muted">Synthesized answer appears here...</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- SEARCH -->
+    <div id="tab-search" class="tabpanel hidden">
+      <div class="grid">
+        <div class="card">
+          <h2>Semantic Search</h2>
+          <p class="muted">Type a query and see which documents are closest in vector space.</p>
+          <input type="text" id="searchQuery" placeholder="e.g., animals that fly" />
+          <div style="display:flex; gap:.5rem; margin-top:.4rem;">
+            <input type="number" id="searchN" value="5" min="1" max="50" style="max-width:80px;" />
+            <button class="btn" id="searchBtn">Search</button>
+          </div>
+          <div class="status" id="searchStatus"></div>
+        </div>
+        <div class="card">
+          <h2>Results</h2>
+          <div class="results" id="searchResults">
+            <p class="muted">Results appear here...</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ADD -->
+    <div id="tab-add" class="tabpanel hidden">
+      <div class="grid">
+        <div class="card">
+          <h2>Add a Document</h2>
+          <p class="muted">Documents are embedded and stored in the vector collection.</p>
+          <textarea id="addText" placeholder="Enter text here..."></textarea>
+          <div class="two-col" style="margin-top:.4rem;">
+            <input type="text" id="addTopic" placeholder="topic (e.g., ai)" value="general" />
+            <input type="text" id="addSource" placeholder="source (e.g., user)" value="user" />
+          </div>
+          <button class="btn" id="addBtn">Add to Collection</button>
+          <div class="status" id="addStatus"></div>
+        </div>
+        <div class="card">
+          <h2>Quick Seed</h2>
+          <p class="muted">Add more built-in sample documents instantly.</p>
+          <button class="btn secondary" id="seedBtn">Seed 12 More Samples</button>
+          <button class="btn secondary small" id="resetBtn" style="margin-left:.4rem;">Reset Collection</button>
+          <div class="status" id="seedStatus"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BROWSE -->
+    <div id="tab-browse" class="tabpanel hidden">
+      <div class="card">
+        <h2>All Documents</h2>
+        <div id="browseList">
+          <p class="muted">Loading...</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- VECTOR -->
+    <div id="tab-vector" class="tabpanel hidden">
+      <div class="grid">
+        <div class="card">
+          <h2>Show Vector Embedding</h2>
+          <p class="muted">See the raw numeric vector that represents your text in high-dimensional space.</p>
+          <textarea id="vecText" placeholder="Type text...">Vector databases store embeddings for semantic search.</textarea>
+          <button class="btn" id="vecBtn">Get Vector</button>
+          <div class="status" id="vecStatus"></div>
+        </div>
+        <div class="card">
+          <h2>Result</h2>
+          <div id="vecResult">
+            <p class="muted">Vector preview appears here...</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SIMILARITY -->
+    <div id="tab-similarity" class="tabpanel hidden">
+      <div class="grid">
+        <div class="card">
+          <h2>Compare Two Texts</h2>
+          <p class="muted">Computes multiple similarity metrics in embedding space.</p>
+          <textarea id="simA" placeholder="Text A">The cat sat on the mat.</textarea>
+          <textarea id="simB" placeholder="Text B" style="margin-top:.5rem;">A feline rested on the rug.</textarea>
+          <button class="btn" id="simBtn">Compare</button>
+          <div class="status" id="simStatus"></div>
+        </div>
+        <div class="card">
+          <h2>Results</h2>
+          <div id="simResult">
+            <p class="muted">Similarity scores appear here...</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FILTERED SEARCH -->
+    <div id="tab-filter" class="tabpanel hidden">
+      <div class="grid">
+        <div class="card">
+          <h2>Filtered Semantic Search</h2>
+          <p class="muted">Combine semantic search with metadata filtering (topic).</p>
+          <input type="text" id="filterQuery" placeholder="e.g., programming" />
+          <select id="filterTopic" style="margin-top:.5rem;">
+            <option value="">All topics</option>
+            <option value="animals">animals</option>
+            <option value="ai">ai</option>
+            <option value="programming">programming</option>
+            <option value="databases">databases</option>
+            <option value="devops">devops</option>
+            <option value="general">general</option>
+          </select>
+          <button class="btn" id="filterBtn" style="margin-top:.5rem;">Search with Filter</button>
+          <div class="status" id="filterStatus"></div>
+        </div>
+        <div class="card">
+          <h2>Results</h2>
+          <div class="results" id="filterResults">
+            <p class="muted">Results appear here...</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VISUALIZE -->
+    <div id="tab-visualize" class="tabpanel hidden">
+      <div class="card">
+        <h2>2D Vector Visualization</h2>
+        <p class="muted">Documents projected into 2D space using PCA. Colors represent topics.</p>
+        <div style="display:flex; gap:.5rem; margin-bottom:.5rem;">
+          <select id="vizMethod">
+            <option value="pca">PCA</option>
+            <option value="tsne">t-SNE</option>
+          </select>
+          <button class="btn" id="vizBtn">Render</button>
+        </div>
+        <canvas id="vizCanvas" class="viz-canvas"></canvas>
+        <div id="vizLegend" style="margin-top:.5rem; display:flex; flex-wrap:wrap; gap:.4rem;"></div>
+        <div class="status" id="vizStatus"></div>
+      </div>
+    </div>
+
+    <!-- COLLECTIONS -->
+    <div id="tab-collections" class="tabpanel hidden">
+      <div class="grid">
+        <div class="card">
+          <h2>Manage Collections</h2>
+          <p class="muted">Create, switch, and delete collections.</p>
+          <input type="text" id="newColName" placeholder="New collection name..." />
+          <button class="btn" id="createColBtn">Create Collection</button>
+          <div class="status" id="colCreateStatus"></div>
+          <hr style="border:0; border-top:1px solid var(--border); margin:1rem 0;" />
+          <h3 style="margin:0 0 .5rem; font-size:.95rem; color:var(--accent-2);">All Collections</h3>
+          <div id="colList" class="collection-list">
+            <p class="muted">Loading...</p>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Current Collection</h2>
+          <div id="activeColInfo">
+            <p class="muted">Loading...</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- IMPORT/EXPORT -->
+    <div id="tab-importexport" class="tabpanel hidden">
+      <div class="grid">
+        <div class="card">
+          <h2>Export Documents</h2>
+          <p class="muted">Download collection as JSON or CSV.</p>
+          <button class="btn" id="exportJsonBtn">Export JSON</button>
+          <button class="btn secondary" id="exportCsvBtn" style="margin-left:.4rem;">Export CSV</button>
+          <div class="status" id="exportStatus"></div>
+          <pre class="json" id="exportPreview" style="margin-top:.5rem; display:none;"></pre>
+        </div>
+        <div class="card">
+          <h2>Import Documents</h2>
+          <p class="muted">Paste JSON with documents to import.</p>
+          <textarea id="importJson" placeholder='{"documents": [{"id":"...", "text":"...", "meta":{...}}]}' style="min-height:120px;"></textarea>
+          <button class="btn" id="importBtn">Import</button>
+          <div class="status" id="importStatus"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- METRICS -->
+    <div id="tab-metrics" class="tabpanel hidden">
+      <div class="card">
+        <h2>Distance Metrics Explained</h2>
+        <p class="muted">Understand how different metrics measure vector similarity.</p>
+        <div id="metricsExplain">
+          <p class="muted">Loading...</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // ========== UTILS ==========
+    async function api(path, opts={}) {
+      const res = await fetch(path, opts);
+      if (!res.ok) {
+        const text = await res.text();
+        let msg = text;
+        try { msg = JSON.parse(text).detail || JSON.parse(text).error || text; } catch(e){}
+        throw new Error(msg);
+      }
+      return res.json();
+    }
+
+    function renderMatch(m, showDelete=false) {
+      const deleteBtn = showDelete ? `<button class="delete-btn" onclick="deleteDoc('${m.id}')">🗑️ Delete</button>` : '';
+      return `
+        <div class="result-item">
+          <div class="top">
+            <span class="id">${m.id}</span>
+            <div>
+              ${m.distance !== null ? `<span class="score">dist: ${typeof m.distance === 'number' ? m.distance.toFixed(4) : m.distance}</span>` : ''}
+              ${deleteBtn}
+            </div>
+          </div>
+          <div class="text">${m.text}</div>
+          ${m.meta ? `<div class="meta">Topic: ${m.meta.topic || '—'} • Source: ${m.meta.source || '—'}</div>` : ''}
+        </div>`;
+    }
+
+    // ========== TABS ==========
+    document.querySelectorAll('.tab').forEach(t => {
+      t.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+        t.classList.add('active');
+        const target = t.dataset.tab;
+        document.querySelectorAll('.tabpanel').forEach(p => p.classList.add('hidden'));
+        document.getElementById('tab-' + target).classList.remove('hidden');
+        if (target === 'browse') loadBrowse();
+        if (target === 'collections') loadCollections();
+        if (target === 'metrics') loadMetricsExplain();
+      });
+    });
+
+    // ========== INFO ==========
+    async function loadInfo() {
+      try {
+        const d = await api('/api/collection/info');
+        document.getElementById('infoBadge').textContent = `Collection: ${d.name} | Documents: ${d.count}`;
+      } catch(e) {
+        document.getElementById('infoBadge').textContent = 'Error loading info';
+      }
+    }
+    loadInfo();
+
+    // ========== SEARCH ==========
+    document.getElementById('searchBtn').addEventListener('click', async () => {
+      const q = document.getElementById('searchQuery').value.trim();
+      const n = document.getElementById('searchN').value;
+      if (!q) return;
+      document.getElementById('searchStatus').textContent = 'Searching...';
+      try {
+        const d = await api('/api/search', {
+          method: 'POST',
+          headers: {'Content-Type':'application/x-www-form-urlencoded'},
+          body: new URLSearchParams({query: q, n_results: n})
+        });
+        const el = document.getElementById('searchResults');
+        el.innerHTML = d.matches.length ? d.matches.map(renderMatch).join('') : '<p class="muted">No matches.</p>';
+        document.getElementById('searchStatus').textContent = `${d.matches.length} match(es) for "${d.query}"`;
+      } catch(e) {
+        document.getElementById('searchStatus').textContent = 'Error: ' + e.message;
+      }
+    });
+
+    // ========== ADD ==========
+    document.getElementById('addBtn').addEventListener('click', async () => {
+      const text = document.getElementById('addText').value.trim();
+      if (!text) return;
+      document.getElementById('addStatus').textContent = 'Adding...';
+      try {
+        const d = await api('/api/documents/add', {
+          method: 'POST',
+          headers: {'Content-Type':'application/x-www-form-urlencoded'},
+          body: new URLSearchParams({
+            text,
+            topic: document.getElementById('addTopic').value,
+            source: document.getElementById('addSource').value
+          })
+        });
+        document.getElementById('addStatus').innerHTML = `✅ Added <b>${d.id}</b> — now browse or search.`;
+        document.getElementById('addText').value = '';
+        loadInfo();
+      } catch(e) {
+        document.getElementById('addStatus').textContent = 'Error: ' + e.message;
+      }
+    });
+
+    // Seed
+    document.getElementById('seedBtn').addEventListener('click', async () => {
+      document.getElementById('seedStatus').textContent = 'Seeding...';
+      try {
+        const d = await api('/api/collection/seed-more', {method:'POST'});
+        document.getElementById('seedStatus').textContent = `Added ${d.added} docs (total ${d.total})`;
+        loadInfo();
+      } catch(e) {
+        document.getElementById('seedStatus').textContent = 'Error: ' + e.message;
+      }
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', async () => {
+      document.getElementById('seedStatus').textContent = 'Resetting...';
+      try {
+        const d = await api('/api/collection/reset', {method:'POST'});
+        document.getElementById('seedStatus').textContent = `Reset complete — ${d.count} docs.`;
+        loadInfo();
+      } catch(e) {
+        document.getElementById('seedStatus').textContent = 'Error: ' + e.message;
+      }
+    });
+
+    // ========== BROWSE + DELETE ==========
+    async function loadBrowse() {
+      const el = document.getElementById('browseList');
+      el.innerHTML = '<p class="muted">Loading...</p>';
+      try {
+        const d = await api('/api/documents/list');
+        el.innerHTML = d.documents.length
+          ? d.documents.map(m => renderMatch({id: m.id, text: m.text, meta: m.meta, distance: null}, true)).join('')
+          : '<p class="muted">No documents.</p>';
+      } catch(e) {
+        el.innerHTML = '<p class="muted">Error: ' + e.message + '</p>';
+      }
+    }
+
+    window.deleteDoc = async function(docId) {
+      if (!confirm(`Delete ${docId}?`)) return;
+      try {
+        await api('/api/documents/delete', {
+          method: 'POST',
+          headers: {'Content-Type':'application/x-www-form-urlencoded'},
+          body: new URLSearchParams({doc_id: docId})
+        });
+        loadBrowse();
+        loadInfo();
+      } catch(e) {
+        alert('Error: ' + e.message);
+      }
+    };
+
+    // ========== VECTOR ==========
+    document.getElementById('vecBtn').addEventListener('click', async () => {
+      const text = document.getElementById('vecText').value.trim();
+      if (!text) return;
+      document.getElementById('vecStatus').textContent = 'Computing...';
+      try {
+        const d = await api('/api/vector', {
+          method: 'POST',
+          headers: {'Content-Type':'application/x-www-form-urlencoded'},
+          body: new URLSearchParams({text})
+        });
+        const stats = d.stats || {};
+        document.getElementById('vecResult').innerHTML = `
+          <div class="result-item">
+            <div class="top"><span class="id">Dimension: ${d.dimension}</span></div>
+            <div class="three-col" style="margin:.5rem 0;">
+              <div class="metric-card"><div class="metric-value">${stats.mean}</div><div class="metric-label">Mean</div></div>
+              <div class="metric-card"><div class="metric-value">${stats.std}</div><div class="metric-label">Std Dev</div></div>
+              <div class="metric-card"><div class="metric-value">${stats.l2_norm}</div><div class="metric-label">L2 Norm</div></div>
+            </div>
+            <div class="vector">[${d.vector_preview.map(v=>v.toFixed(6)).join(', ')}, ...]</div>
+            <pre class="json">${JSON.stringify(d.vector.slice(0,20), null, 2)} ... (${d.vector.length} total)</pre>
+          </div>`;
+        document.getElementById('vecStatus').textContent = '';
+      } catch(e) {
+        document.getElementById('vecStatus').textContent = 'Error: ' + e.message;
+      }
+    });
+
+    // ========== SIMILARITY ==========
+    document.getElementById('simBtn').addEventListener('click', async () => {
+      const a = document.getElementById('simA').value.trim();
+      const b = document.getElementById('simB').value.trim();
+      if (!a || !b) return;
+      document.getElementById('simStatus').textContent = 'Computing...';
+      try {
+        const d = await api('/api/similarity', {
+          method: 'POST',
+          headers: {'Content-Type':'application/x-www-form-urlencoded'},
+          body: new URLSearchParams({doc_a: a, doc_b: b})
+        });
+        document.getElementById('simResult').innerHTML = `
+          <div class="result-item">
+            <div class="three-col">
+              <div class="metric-card"><div class="metric-value">${d.cosine_similarity}</div><div class="metric-label">Cosine Similarity</div></div>
+              <div class="metric-card"><div class="metric-value">${d.dot_product}</div><div class="metric-label">Dot Product</div></div>
+              <div class="metric-card"><div class="metric-value">${d.euclidean_distance}</div><div class="metric-label">Euclidean Distance</div></div>
+            </div>
+            <div class="metric-card" style="margin-top:.5rem;"><div class="metric-value">${d.manhattan_distance}</div><div class="metric-label">Manhattan Distance</div></div>
+            <div style="margin-top:.5rem;">
+              <b>A:</b> ${d.doc_a}<br/>
+              <b>B:</b> ${d.doc_b}
+            </div>
+          </div>`;
+        document.getElementById('simStatus').textContent = '';
+      } catch(e) {
+        document.getElementById('simStatus').textContent = 'Error: ' + e.message;
+      }
+    });
+
+    // ========== FILTERED SEARCH ==========
+    document.getElementById('filterBtn').addEventListener('click', async () => {
+      const q = document.getElementById('filterQuery').value.trim();
+      const topic = document.getElementById('filterTopic').value;
+      if (!q) return;
+      document.getElementById('filterStatus').textContent = 'Searching...';
+      try {
+        const params = new URLSearchParams({query: q, n_results: '5'});
+        if (topic) params.append('topic', topic);
+        const d = await api('/api/search/filter', {
+          method: 'POST',
+          headers: {'Content-Type':'application/x-www-form-urlencoded'},
+          body: params
+        });
+        const el = document.getElementById('filterResults');
+        el.innerHTML = d.matches.length ? d.matches.map(renderMatch).join('') : '<p class="muted">No matches.</p>';
+        document.getElementById('filterStatus').textContent = `${d.matches.length} match(es)`;
+      } catch(e) {
+        document.getElementById('filterStatus').textContent = 'Error: ' + e.message;
+      }
+    });
+
+    // ========== VISUALIZE ==========
+    const topicColors = {
+      animals: '#f472b6',
+      ai: '#22d3ee',
+      programming: '#34d399',
+      databases: '#a78bfa',
+      devops: '#fbbf24',
+      general: '#94a3b8',
+      unknown: '#64748b'
+    };
+
+    document.getElementById('vizBtn').addEventListener('click', async () => {
+      const method = document.getElementById('vizMethod').value;
+      document.getElementById('vizStatus').textContent = 'Computing projection...';
+      try {
+        const d = await api(`/api/visualize?method=${method}&limit=50`);
+        renderViz(d.points);
+        document.getElementById('vizStatus').textContent = `${d.count} points rendered via ${d.method.toUpperCase()}`;
+      } catch(e) {
+        document.getElementById('vizStatus').textContent = 'Error: ' + e.message;
+      }
+    });
+
+    function renderViz(points) {
+      const canvas = document.getElementById('vizCanvas');
+      const ctx = canvas.getContext('2d');
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.scale(dpr, dpr);
+
+      const w = rect.width, h = rect.height;
+      ctx.fillStyle = '#1a1d2e';
+      ctx.fillRect(0, 0, w, h);
+
+      if (points.length === 0) {
+        ctx.fillStyle = '#8b8fa3';
+        ctx.font = '14px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('No documents to visualize', w/2, h/2);
+        return;
+      }
+
+      // Normalize coords
+      const xs = points.map(p => p.x), ys = points.map(p => p.y);
+      const minX = Math.min(...xs), maxX = Math.max(...xs);
+      const minY = Math.min(...ys), maxY = Math.max(...ys);
+      const pad = 40;
+      const scaleX = (w - pad*2) / (maxX - minX || 1);
+      const scaleY = (h - pad*2) / (maxY - minY || 1);
+
+      // Grid
+      ctx.strokeStyle = '#2a2d3f';
+      ctx.lineWidth = 1;
+      for (let i=0; i<=5; i++) {
+        const x = pad + (w-pad*2) * i/5;
+        const y = pad + (h-pad*2) * i/5;
+        ctx.beginPath(); ctx.moveTo(x, pad); ctx.lineTo(x, h-pad); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(w-pad, y); ctx.stroke();
+      }
+
+      // Draw points
+      points.forEach(p => {
+        const x = pad + (p.x - minX) * scaleX;
+        const y = h - pad - (p.y - minY) * scaleY;
+        const color = topicColors[p.topic] || topicColors.unknown;
+        
+        ctx.beginPath();
+        ctx.arc(x, y, 6, 0, Math.PI*2);
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Label
+        ctx.fillStyle = '#e4e6f0';
+        ctx.font = '10px sans-serif';
+        ctx.fillText(p.id, x + 8, y + 3);
+      });
+
+      // Legend
+      const legendEl = document.getElementById('vizLegend');
+      const topics = [...new Set(points.map(p => p.topic))];
+      legendEl.innerHTML = topics.map(t => 
+        `<span style="display:inline-flex;align-items:center;gap:.3rem;background:var(--surface-2);border:1px solid var(--border);padding:.2rem .5rem;border-radius:999px;font-size:.8rem;">
+          <span style="width:8px;height:8px;border-radius:50%;background:${topicColors[t] || topicColors.unknown};"></span>
+          ${t}
+        </span>`
+      ).join('');
+    }
+
+    // ========== COLLECTIONS ==========
+    async function loadCollections() {
+      try {
+        const d = await api('/api/collections');
+        const listEl = document.getElementById('colList');
+        listEl.innerHTML = d.collections.map(c => 
+          `<span class="collection-tag ${c === d.active ? 'active' : ''}" onclick="switchCol('${c}')">
+            ${c} ${c === d.active ? '✓' : ''}
+          </span>`
+        ).join('') || '<p class="muted">No collections.</p>';
+        
+        const info = await api('/api/collection/info');
+        document.getElementById('activeColInfo').innerHTML = `
+          <div class="metric-card"><div class="metric-value">${info.name}</div><div class="metric-label">Name</div></div>
+          <div class="metric-card" style="margin-top:.5rem;"><div class="metric-value">${info.count}</div><div class="metric-label">Documents</div></div>
+        `;
+      } catch(e) {
+        document.getElementById('colList').innerHTML = '<p class="muted">Error: ' + e.message + '</p>';
+      }
+    }
+
+    window.switchCol = async function(name) {
+      try {
+        await api('/api/collections/switch', {
+          method: 'POST',
+          headers: {'Content-Type':'application/x-www-form-urlencoded'},
+          body: new URLSearchParams({name})
+        });
+        loadCollections();
+        loadInfo();
+      } catch(e) {
+        alert('Error: ' + e.message);
+      }
+    };
+
+    document.getElementById('createColBtn').addEventListener('click', async () => {
+      const name = document.getElementById('newColName').value.trim();
+      if (!name) return;
+      try {
+        await api('/api/collections/create', {
+          method: 'POST',
+          headers: {'Content-Type':'application/x-www-form-urlencoded'},
+          body: new URLSearchParams({name})
+        });
+        document.getElementById('colCreateStatus').textContent = `Created "${name}"`;
+        document.getElementById('newColName').value = '';
+        loadCollections();
+      } catch(e) {
+        document.getElementById('colCreateStatus').textContent = 'Error: ' + e.message;
+      }
+    });
+
+    // ========== IMPORT/EXPORT ==========
+    document.getElementById('exportJsonBtn').addEventListener('click', async () => {
+      try {
+        const d = await api('/api/export/json');
+        document.getElementById('exportPreview').style.display = 'block';
+        document.getElementById('exportPreview').textContent = JSON.stringify(d, null, 2);
+        document.getElementById('exportStatus').textContent = `Exported ${d.count} docs. Filename: ${d.filename}`;
+      } catch(e) {
+        document.getElementById('exportStatus').textContent = 'Error: ' + e.message;
+      }
+    });
+
+    document.getElementById('exportCsvBtn').addEventListener('click', () => {
+      window.location.href = '/api/export/csv';
+      document.getElementById('exportStatus').textContent = 'CSV download started.';
+    });
+
+    document.getElementById('importBtn').addEventListener('click', async () => {
+      const data = document.getElementById('importJson').value.trim();
+      if (!data) return;
+      try {
+        const d = await api('/api/import/json', {
+          method: 'POST',
+          headers: {'Content-Type':'application/x-www-form-urlencoded'},
+          body: new URLSearchParams({data})
+        });
+        document.getElementById('importStatus').textContent = `Added ${d.added}, skipped ${d.skipped}. Total: ${d.total}`;
+        document.getElementById('importJson').value = '';
+        loadInfo();
+      } catch(e) {
+        document.getElementById('importStatus').textContent = 'Error: ' + e.message;
+      }
+    });
+
+    // ========== METRICS EXPLAINER ==========
+    async function loadMetricsExplain() {
+      try {
+        const d = await api('/api/metrics/explain');
+        const el = document.getElementById('metricsExplain');
+        el.innerHTML = d.metrics.map(m => `
+          <div class="result-item">
+            <div class="top"><span class="id">${m.name}</span><span class="score">Range: ${m.range}</span></div>
+            <div class="text">${m.description}</div>
+            <div class="meta">Use case: ${m.use_case}</div>
+          </div>
+        `).join('');
+      } catch(e) {
+        document.getElementById('metricsExplain').innerHTML = '<p class="muted">Error: ' + e.message + '</p>';
+      }
+    }
+
+    // ========== RAG SIMULATOR ==========
+    document.getElementById('ragBtn').addEventListener('click', async () => {
+      const question = document.getElementById('ragQuestion').value.trim();
+      if (!question) return;
+      document.getElementById('ragStatus').textContent = 'Running RAG pipeline...';
+      try {
+        const d = await api('/api/rag', {
+          method: 'POST',
+          headers: {'Content-Type':'application/x-www-form-urlencoded'},
+          body: new URLSearchParams({question, n_results: '5'})
+        });
+        
+        // Pipeline steps
+        const pipelineHtml = d.pipeline.map(step => `
+          <div class="result-item" style="border-left: 3px solid var(--accent); padding-left: 1rem;">
+            <div class="top"><span class="id">Step ${step.step}</span><span class="score">${step.name}</span></div>
+            <div class="text">${step.description}</div>
+          </div>
+        `).join('');
+        
+        // Retrieved docs
+        const retrievedHtml = d.retrieved.map(r => `
+          <div class="result-item">
+            <div class="top">
+              <span class="id">#${r.rank} — ${r.id}</span>
+              <span class="score">dist: ${typeof r.distance === 'number' ? r.distance.toFixed(4) : r.distance}</span>
+            </div>
+            <div class="text">${r.text}</div>
+            <div class="meta">Topic: ${r.meta.topic || '—'} • Source: ${r.meta.source || '—'}</div>
+          </div>
+        `).join('');
+        
+        document.getElementById('ragPipeline').innerHTML = pipelineHtml;
+        document.getElementById('ragRetrieved').innerHTML = retrievedHtml;
+        document.getElementById('ragContext').textContent = d.context;
+        document.getElementById('ragAnswer').innerHTML = `
+          <div class="result-item" style="border: 2px solid var(--ok);">
+            <div class="top"><span class="score">🤖 Synthesized Answer</span></div>
+            <div class="text" style="font-size: 1.05rem; line-height: 1.6;">${d.answer.synthesized}</div>
+            <div class="meta">Sources: ${d.answer.sources.join(', ')}</div>
+          </div>
+        `;
+        document.getElementById('ragStatus').textContent = `Retrieved ${d.retrieved_count} documents`;
+      } catch(e) {
+        document.getElementById('ragStatus').textContent = 'Error: ' + e.message;
+      }
+    });
+
+    // ========== KEYBOARD SHORTCUTS ==========
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      const activeTab = document.querySelector('.tab.active').dataset.tab;
+      const map = { search: 'searchBtn', add: 'addBtn', vector: 'vecBtn', similarity: 'simBtn', filter: 'filterBtn', rag: 'ragBtn' };
+      if (map[activeTab]) document.getElementById(map[activeTab]).click();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+[
+  {
+    "id": "doc-001",
+    "text": "The cat sat on the mat and looked at the moon.",
+    "meta": {
+      "topic": "animals",
+      "source": "fiction"
+    }
+  },
+  {
+    "id": "doc-002",
+    "text": "Dogs are loyal companions and love to play fetch.",
+    "meta": {
+      "topic": "animals",
+      "source": "article"
+    }
+  },
+  {
+    "id": "doc-003",
+    "text": "Machine learning models require large datasets for training.",
+    "meta": {
+      "topic": "ai",
+      "source": "textbook"
+    }
+  },
+  {
+    "id": "doc-004",
+    "text": "Neural networks mimic the structure of the human brain.",
+    "meta": {
+      "topic": "ai",
+      "source": "textbook"
+    }
+  },
+  {
+    "id": "doc-005",
+    "text": "Python is a versatile programming language used in data science.",
+    "meta": {
+      "topic": "programming",
+      "source": "article"
+    }
+  },
+  {
+    "id": "doc-006",
+    "text": "FastAPI makes building APIs fast and easy with Python type hints.",
+    "meta": {
+      "topic": "programming",
+      "source": "article"
+    }
+  },
+  {
+    "id": "doc-007",
+    "text": "Vector databases store embeddings for semantic search and RAG.",
+    "meta": {
+      "topic": "databases",
+      "source": "textbook"
+    }
+  },
+  {
+    "id": "doc-008",
+    "text": "ChromaDB is an open-source vector database with a simple API.",
+    "meta": {
+      "topic": "databases",
+      "source": "article"
+    }
+  }
+]
